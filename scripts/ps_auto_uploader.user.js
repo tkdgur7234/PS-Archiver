@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PS-Archiver Auto Uploader (BOJ & Programmers)
 // @namespace    https://github.com/tkdgur7234/PS-Archiver
-// @version      3.0.1
+// @version      3.0.2
 // @description  백준 및 프로그래머스 정답 시 메타데이터 주석 포함 단일 파일만 업로드 (집계는 GitHub Actions 처리)
 // @author       Sanghyeok Park (tkdgur7234)
 // @homepageURL  https://github.com/tkdgur7234/PS-Archiver
@@ -367,15 +367,20 @@
         '출력 형식',
       ];
 
-      async function getBojProblemMeta(problemId) {
+      async function getBojProblemMeta(problemId, fallbackTitle = '') {
         try {
           const res = await request({
             method: 'GET',
             url: `https://solved.ac/api/v3/problem/show?problemId=${problemId}`,
+            anonymous: true,
+            headers: {
+              Accept: 'application/json',
+              'x-solvedac-language': 'ko',
+            },
           });
           if (res.status === 200) {
             const data = JSON.parse(res.responseText);
-            const title = data.titleKo || `Problem ${problemId}`;
+            const title = data.titleKo || fallbackTitle || `Problem ${problemId}`;
             const levelNum = data.level || 0;
             let tier = 'unknown';
             if (levelNum >= 1 && levelNum <= 5) tier = 'bronze';
@@ -386,10 +391,11 @@
             else if (levelNum >= 26 && levelNum <= 30) tier = 'ruby';
             return { title, tier };
           }
+          console.warn('[PS-Archiver] solved.ac 비정상 응답:', res.status, res.responseText);
         } catch (e) {
-          console.warn('solved.ac 조회 실패:', e);
+          console.warn('[PS-Archiver] solved.ac 요청 실패:', e);
         }
-        return { title: `Problem ${problemId}`, tier: 'unknown' };
+        return { title: fallbackTitle || `Problem ${problemId}`, tier: 'unknown' };
       }
 
       const checkInterval = setInterval(async () => {
@@ -425,7 +431,8 @@
           GM_setValue('boj_uploaded_ids', JSON.stringify(uploadedSolutions.slice(-100)));
           GM_deleteValue(`boj_pending_${problemId}`);
 
-          const meta = await getBojProblemMeta(problemId);
+          const fallbackTitle = (problemLink.getAttribute('data-original-title') || problemLink.getAttribute('title') || '').trim();
+          const meta = await getBojProblemMeta(problemId, fallbackTitle);
           await uploadSolution({
             platform: 'baekjoon',
             level: meta.tier,
