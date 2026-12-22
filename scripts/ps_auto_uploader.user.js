@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PS-Archiver Auto Uploader (BOJ & Programmers)
 // @namespace    https://github.com/tkdgur7234/PS-Archiver
-// @version      3.0.2
+// @version      3.1.0
 // @description  백준 및 프로그래머스 정답 시 메타데이터 주석 포함 단일 파일만 업로드 (집계는 GitHub Actions 처리)
 // @author       Sanghyeok Park (tkdgur7234)
 // @homepageURL  https://github.com/tkdgur7234/PS-Archiver
@@ -18,7 +18,7 @@
 // @grant        GM_deleteValue
 // @grant        GM_registerMenuCommand
 // @connect      api.github.com
-// @connect      solved.ac
+// @connect      ps-archiver-solvedac-proxy.tkdgur7234.workers.dev
 // @connect      acmicpc.net
 // @connect      www.acmicpc.net
 // ==/UserScript==
@@ -29,24 +29,28 @@
 (function () {
   'use strict';
 
-  GM_registerMenuCommand('[PS-Archiver] GitHub 설정 (레포지토리 & 토큰)', () => {
-    const currentRepo = GM_getValue('github_repo', '아이디/PS-Archiver');
-    const repo = prompt('GitHub 저장소를 "아이디/레포이름" 형식으로 입력하세요:', currentRepo);
-    if (repo === null) return;
+  const PROXY_BASE_URL = 'https://ps-archiver-solvedac-proxy.tkdgur7234.workers.dev';
 
-    const currentBranch = GM_getValue('github_branch', 'main');
-    const branch = prompt('대상 브랜치 이름을 입력하세요 (예: main):', currentBranch);
-    if (branch === null) return;
+  if (typeof GM_registerMenuCommand === 'function') {
+    GM_registerMenuCommand('[PS-Archiver] GitHub 설정 (레포지토리 & 토큰)', () => {
+      const currentRepo = GM_getValue('github_repo', '아이디/PS-Archiver');
+      const repo = prompt('GitHub 저장소를 "아이디/레포이름" 형식으로 입력하세요:', currentRepo);
+      if (repo === null) return;
 
-    const currentToken = GM_getValue('github_token', '');
-    const token = prompt('GitHub Fine-grained PAT (Contents Read/Write 권한)를 입력하세요:', currentToken);
-    if (token === null) return;
+      const currentBranch = GM_getValue('github_branch', 'main');
+      const branch = prompt('대상 브랜치 이름을 입력하세요 (예: main):', currentBranch);
+      if (branch === null) return;
 
-    GM_setValue('github_repo', repo.trim());
-    GM_setValue('github_branch', branch.trim() || 'main');
-    GM_setValue('github_token', token.trim());
-    alert(`설정이 저장되었습니다.\n- 저장소: ${repo.trim()}\n- 브랜치: ${branch.trim() || 'main'}`);
-  });
+      const currentToken = GM_getValue('github_token', '');
+      const token = prompt('GitHub Fine-grained PAT (Contents Read/Write 권한)를 입력하세요:', currentToken);
+      if (token === null) return;
+
+      GM_setValue('github_repo', repo.trim());
+      GM_setValue('github_branch', branch.trim() || 'main');
+      GM_setValue('github_token', token.trim());
+      alert(`설정이 저장되었습니다.\n- 저장소: ${repo.trim()}\n- 브랜치: ${branch.trim() || 'main'}`);
+    });
+  }
 
   function getConfig() {
     const repoFull = GM_getValue('github_repo', '');
@@ -115,6 +119,86 @@
       return numMatch ? `Lv. ${numMatch[1]}` : rawLevel;
     }
     return rawLevel.charAt(0).toUpperCase() + rawLevel.slice(1);
+  }
+
+  function parseBojTier(levelNum) {
+    const num = typeof levelNum === 'string' && levelNum.trim() !== '' ? Number(levelNum) : levelNum;
+    if (typeof num !== 'number' || !Number.isInteger(num) || num < 1 || num > 30) {
+      return { folder: 'unknown', display: 'Unknown' };
+    }
+    const tiers = [
+      { folder: 'bronze', label: 'Bronze' },
+      { folder: 'silver', label: 'Silver' },
+      { folder: 'gold', label: 'Gold' },
+      { folder: 'platinum', label: 'Platinum' },
+      { folder: 'diamond', label: 'Diamond' },
+      { folder: 'ruby', label: 'Ruby' },
+    ];
+    const groupIdx = Math.floor((num - 1) / 5);
+    const subTier = 5 - ((num - 1) % 5);
+    const { folder, label } = tiers[groupIdx];
+    return { folder, display: `${label} ${subTier}` };
+  }
+
+  function extractTierFromImgSrc(src) {
+    if (typeof src !== 'string' || !src) return null;
+    const match = src.match(/\/tier[^/]*\/(\d+)\.svg(?:[?#].*)?$/i);
+    if (!match) return null;
+    const num = Number(match[1]);
+    return Number.isInteger(num) && num >= 1 && num <= 30 ? num : null;
+  }
+
+  function extractTitleFromV4Response(data) {
+    if (!data) return '';
+    if (typeof data.title === 'string' && data.title.trim() !== '') {
+      return data.title.trim();
+    }
+    const titles = Array.isArray(data) ? data : data.titles;
+    if (!Array.isArray(titles) || titles.length === 0) {
+      return '';
+    }
+    const ko = titles.find(
+      (item) => item && item.language === 'ko' && typeof item.title === 'string' && item.title.trim() !== ''
+    );
+    if (ko) return ko.title.trim();
+
+    const original = titles.find(
+      (item) => item && item.isOriginal === true && typeof item.title === 'string' && item.title.trim() !== ''
+    );
+    if (original) return original.title.trim();
+
+    const first = titles.find(
+      (item) => item && typeof item.title === 'string' && item.title.trim() !== ''
+    );
+    return first ? first.title.trim() : '';
+  }
+
+  async function resolveBojMeta(problemId, { domLevelNum = null, domTitle = '' } = {}, fetchProxyFn = null) {
+    let levelNum = domLevelNum;
+    let title = (domTitle || '').trim();
+
+    if ((levelNum === null || !title) && typeof fetchProxyFn === 'function') {
+      try {
+        const data = await fetchProxyFn(problemId);
+        if (data) {
+          if (levelNum === null && typeof data.level === 'number') {
+            levelNum = data.level;
+          }
+          if (!title) {
+            title = extractTitleFromV4Response(data);
+          }
+        }
+      } catch (e) {
+        console.warn('[PS-Archiver] 프록시 요청 실패:', e);
+      }
+    }
+
+    const { folder, display } = parseBojTier(levelNum);
+    return {
+      folder,
+      displayLevel: display,
+      title: title || `Problem ${problemId}`,
+    };
   }
 
   function buildHeaderComment(ext, { displayPlatform, displayLevel, safeTitle, dateTimeMinute, displayLanguage, problemUrl }) {
@@ -229,7 +313,7 @@
     }, 4500);
   }
 
-  async function uploadSolution({ platform, level, problemId, title, language, code, problemUrl }) {
+  async function uploadSolution({ platform, level, displayLevel: customDisplayLevel, problemId, title, language, code, problemUrl }) {
     const cfg = getConfig();
     if (!cfg.owner || !cfg.repo || !cfg.token) {
       showToast('⚠️ 저장소 또는 Token이 설정되지 않았습니다. Violentmonkey 메뉴에서 설정해주세요.', true);
@@ -242,7 +326,7 @@
     const dateTimeMinute = getNowKST();
 
     const displayPlatform = formatDisplayPlatform(platform);
-    const displayLevel = formatDisplayLevel(platform, level);
+    const displayLevel = customDisplayLevel || formatDisplayLevel(platform, level);
     const displayLanguage = formatDisplayLanguage(language);
 
     try {
@@ -267,8 +351,10 @@
     }
   }
 
+  const currentHostname = typeof location !== 'undefined' ? location.hostname : '';
+
   // 1. 프로그래머스 (Programmers)
-  if (location.hostname === 'school.programmers.co.kr') {
+  if (currentHostname === 'school.programmers.co.kr') {
     let lastUploadedKey = '';
 
     function extractProgrammersCode() {
@@ -336,7 +422,7 @@
   }
 
   // 2. 백준 (BOJ)
-  if (location.hostname === 'www.acmicpc.net' || location.hostname === 'acmicpc.net') {
+  if (currentHostname === 'www.acmicpc.net' || currentHostname === 'acmicpc.net') {
     if (location.pathname.startsWith('/submit/')) {
       const problemId = location.pathname.split('/')[2];
       const submitBtn = document.getElementById('submit_button');
@@ -367,35 +453,20 @@
         '출력 형식',
       ];
 
-      async function getBojProblemMeta(problemId, fallbackTitle = '') {
-        try {
-          const res = await request({
-            method: 'GET',
-            url: `https://solved.ac/api/v3/problem/show?problemId=${problemId}`,
-            anonymous: true,
-            headers: {
-              Accept: 'application/json',
-              'x-solvedac-language': 'ko',
-            },
-          });
-          if (res.status === 200) {
-            const data = JSON.parse(res.responseText);
-            const title = data.titleKo || fallbackTitle || `Problem ${problemId}`;
-            const levelNum = data.level || 0;
-            let tier = 'unknown';
-            if (levelNum >= 1 && levelNum <= 5) tier = 'bronze';
-            else if (levelNum >= 6 && levelNum <= 10) tier = 'silver';
-            else if (levelNum >= 11 && levelNum <= 15) tier = 'gold';
-            else if (levelNum >= 16 && levelNum <= 20) tier = 'platinum';
-            else if (levelNum >= 21 && levelNum <= 25) tier = 'diamond';
-            else if (levelNum >= 26 && levelNum <= 30) tier = 'ruby';
-            return { title, tier };
-          }
-          console.warn('[PS-Archiver] solved.ac 비정상 응답:', res.status, res.responseText);
-        } catch (e) {
-          console.warn('[PS-Archiver] solved.ac 요청 실패:', e);
+      async function fetchBojMetaFromProxy(problemId) {
+        const res = await request({
+          method: 'GET',
+          url: `${PROXY_BASE_URL}/api/problem/${encodeURIComponent(problemId)}`,
+          anonymous: true,
+          headers: {
+            Accept: 'application/json',
+          },
+        });
+        if (res.status === 200) {
+          return JSON.parse(res.responseText);
         }
-        return { title: fallbackTitle || `Problem ${problemId}`, tier: 'unknown' };
+        console.warn('[PS-Archiver] 프록시 비정상 응답:', res.status, res.responseText);
+        return null;
       }
 
       const checkInterval = setInterval(async () => {
@@ -431,11 +502,21 @@
           GM_setValue('boj_uploaded_ids', JSON.stringify(uploadedSolutions.slice(-100)));
           GM_deleteValue(`boj_pending_${problemId}`);
 
-          const fallbackTitle = (problemLink.getAttribute('data-original-title') || problemLink.getAttribute('title') || '').trim();
-          const meta = await getBojProblemMeta(problemId, fallbackTitle);
+          // 1순위: BOJ /status DOM 파싱
+          const tierImg = firstRow.querySelector('img.solvedac-tier');
+          const domLevelNum = extractTierFromImgSrc(tierImg ? tierImg.getAttribute('src') || tierImg.src : '');
+          const domTitle = (problemLink.getAttribute('data-original-title') || problemLink.getAttribute('title') || '').trim();
+
+          // 2순위: DOM에 티어 또는 제목이 없을 때만 프록시 Worker 폴백
+          const meta = await resolveBojMeta(
+            problemId,
+            { domLevelNum, domTitle },
+            fetchBojMetaFromProxy
+          );
           await uploadSolution({
             platform: 'baekjoon',
-            level: meta.tier,
+            level: meta.folder,
+            displayLevel: meta.displayLevel,
             problemId,
             title: meta.title,
             language,
@@ -445,5 +526,15 @@
         }
       }, 1500);
     }
+  }
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = {
+      PROXY_BASE_URL,
+      parseBojTier,
+      extractTierFromImgSrc,
+      extractTitleFromV4Response,
+      resolveBojMeta,
+    };
   }
 })();
