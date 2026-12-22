@@ -7,7 +7,7 @@
 
 #### Archive
 
-[![ALL](https://img.shields.io/badge/ALL-5-374151?style=for-the-badge&labelColor=111827)](./docs/ALL.md) [![BAEKJOON](https://img.shields.io/badge/BAEKJOON-3-374151?style=for-the-badge&labelColor=0076C0)](./docs/BAEKJOON.md) [![PROGRAMMERS](https://img.shields.io/badge/PROGRAMMERS-1-374151?style=for-the-badge&labelColor=1E2B37)](./docs/PROGRAMMERS.md) [![SWEA](https://img.shields.io/badge/SWEA-1-374151?style=for-the-badge&labelColor=0057B8)](./docs/SWEA.md) [![LEETCODE](https://img.shields.io/badge/LEETCODE-0-374151?style=for-the-badge&labelColor=FFA116&logo=leetcode&logoColor=white)](./docs/LEETCODE.md)
+[![ALL](https://img.shields.io/badge/ALL-6-374151?style=for-the-badge&labelColor=111827)](./docs/ALL.md) [![BAEKJOON](https://img.shields.io/badge/BAEKJOON-4-374151?style=for-the-badge&labelColor=0076C0)](./docs/BAEKJOON.md) [![PROGRAMMERS](https://img.shields.io/badge/PROGRAMMERS-1-374151?style=for-the-badge&labelColor=1E2B37)](./docs/PROGRAMMERS.md) [![SWEA](https://img.shields.io/badge/SWEA-1-374151?style=for-the-badge&labelColor=0057B8)](./docs/SWEA.md) [![LEETCODE](https://img.shields.io/badge/LEETCODE-0-374151?style=for-the-badge&labelColor=FFA116&logo=leetcode&logoColor=white)](./docs/LEETCODE.md)
 
 <br>
 
@@ -15,6 +15,7 @@
 
 | 날짜 | 플랫폼 | 난이도 | 문제 | 언어 |
 | :---: | :---: | :---: | :--- | :---: |
+| 2026-12-22 | [![BAEKJOON](https://img.shields.io/badge/BAEKJOON-0076C0?style=flat-square)](https://www.acmicpc.net) | Bronze 2 | [1009. 분산처리](./baekjoon/bronze/1009.%20%EB%B6%84%EC%82%B0%EC%B2%98%EB%A6%AC.py) | Python |
 | 2026-12-22 | [![BAEKJOON](https://img.shields.io/badge/BAEKJOON-0076C0?style=flat-square)](https://www.acmicpc.net) | Bronze 1 | [1157. 단어 공부](./baekjoon/bronze/1157.%20%EB%8B%A8%EC%96%B4%20%EA%B3%B5%EB%B6%80.py) | Python |
 | 2026-12-18 | [![BAEKJOON](https://img.shields.io/badge/BAEKJOON-0076C0?style=flat-square)](https://www.acmicpc.net) | Bronze 4 | [31403. A + B - C](./baekjoon/bronze/31403.%20A%20%2B%20B%20-%20C.py) | Python |
 | 2026-12-17 | [![BAEKJOON](https://img.shields.io/badge/BAEKJOON-0076C0?style=flat-square)](https://www.acmicpc.net) | Bronze 2 | [10811. 바구니 뒤집기](./baekjoon/bronze/10811.%20%EB%B0%94%EA%B5%AC%EB%8B%88%20%EB%92%A4%EC%A7%91%EA%B8%B0.py) | Python |
