@@ -47,6 +47,7 @@
 
 #### Appendix
 
-- **Engine & Template:** [PS-Archiver](https://github.com/tkdgur7234/PS-Archiver) (`ps-archiver-template/PS-Archiver`)
+- **Engine:** [tkdgur7234/PS-Archiver](https://github.com/tkdgur7234/PS-Archiver)
+- **Public Template:** [ps-archiver-template/PS-Archiver](https://github.com/ps-archiver-template/PS-Archiver)
 - **Author:** Sanghyeok Park ([@tkdgur7234](https://github.com/tkdgur7234))
 - **License:** MIT License
