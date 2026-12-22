@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 from datetime import datetime, timedelta, timezone
+from typing import Optional
 from urllib.parse import quote, unquote
 
 kst = timezone(timedelta(hours=9))
@@ -74,6 +75,30 @@ def format_level(platform: str, raw_level: str) -> str:
     if platform == "swea":
         return raw_level.upper()
     return raw_level.capitalize()
+
+
+def extract_level_from_header(file_path: str) -> Optional[str]:
+    try:
+        with open(file_path, "r", encoding="utf-8") as f:
+            for _ in range(15):
+                line = f.readline()
+                if not line:
+                    break
+                m = re.search(r"-\s*난이도\s*:\s*(.*)", line)
+                if m:
+                    level = m.group(1).strip()
+                    return level if level else None
+    except Exception:
+        pass
+    return None
+
+
+def resolve_level(platform: str, raw_level: str, file_path: str) -> str:
+    if platform == "baekjoon":
+        header_level = extract_level_from_header(file_path)
+        if header_level:
+            return header_level
+    return format_level(platform, raw_level)
 
 
 def get_changed_files() -> set[str]:
@@ -159,7 +184,7 @@ def parse_existing_rows(path: str) -> list[dict]:
             {
                 "platform": plat_key,
                 "badge": PLATFORMS[plat_key]["badge"],
-                "level": format_level(plat_key, raw_level),
+                "level": resolve_level(plat_key, raw_level, disk_path),
                 "title": title_no_ext,
                 "encoded_path": normalized_encoded,
                 "language": lang_str,
@@ -217,7 +242,7 @@ def main():
                         {
                             "platform": plat_key,
                             "badge": meta["badge"],
-                            "level": format_level(plat_key, raw_level),
+                            "level": resolve_level(plat_key, raw_level, full_path),
                             "title": title_no_ext,
                             "encoded_path": encoded,
                             "language": EXT_LANG_MAP[ext],
@@ -247,6 +272,7 @@ def main():
         )
 
         if today_existing:
+            today_existing["level"] = resolve_level(plat_key, raw_level, full_path)
             today_existing["language"] = EXT_LANG_MAP[ext]
             today_existing["order"] = -1
         else:
@@ -255,7 +281,7 @@ def main():
                 {
                     "platform": plat_key,
                     "badge": PLATFORMS[plat_key]["badge"],
-                    "level": format_level(plat_key, raw_level),
+                    "level": resolve_level(plat_key, raw_level, full_path),
                     "title": title_no_ext,
                     "encoded_path": encoded,
                     "language": EXT_LANG_MAP[ext],
