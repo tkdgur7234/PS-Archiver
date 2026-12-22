@@ -358,6 +358,21 @@ def main():
         ]
     )
 
+    is_origin_repo = os.environ.get("GITHUB_REPOSITORY", "") == "tkdgur7234/PS-Archiver"
+
+    intro_lines = [
+        "### PS-Archiver",
+        "",
+        "연동 및 자동 업로드 설정 방법은 [GUIDE.md](https://github.com/tkdgur7234/PS-Archiver/blob/main/GUIDE.md)를 참고하세요.  ",
+    ]
+    if is_origin_repo:
+        intro_lines.append(
+            "배포용 템플릿 저장소는 [ps-archiver-template/PS-Archiver](https://github.com/ps-archiver-template/PS-Archiver)에서 `Use this template`으로 바로 사용할 수 있습니다.  "
+        )
+    intro_lines.append(
+        "다른 날짜에 동일 문제를 다시 풀이할 경우 기존 기록은 유지되며, 새 기록의 문제명 우측에 `⭐` 표시가 누적됩니다."
+    )
+
     readme_lines = [
         "### PS-Archiver",
         "",
@@ -415,7 +430,8 @@ def main():
             "",
             "#### Appendix",
             "",
-            "- **Engine & Template:** [PS-Archiver](https://github.com/tkdgur7234/PS-Archiver) (`ps-archiver-template/PS-Archiver`)",
+            "- **Engine:** [tkdgur7234/PS-Archiver](https://github.com/tkdgur7234/PS-Archiver)",
+            "- **Public Template:** [ps-archiver-template/PS-Archiver](https://github.com/ps-archiver-template/PS-Archiver)",
             "- **Author:** Sanghyeok Park ([@tkdgur7234](https://github.com/tkdgur7234))",
             "- **License:** MIT License",
         ]
